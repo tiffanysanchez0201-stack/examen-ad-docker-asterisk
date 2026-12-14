@@ -12,5 +12,5 @@ Aplicación distribuida desacoplada de gestión de países con backend en Node.j
 
 1. Clonar el repositorio:
    ```bash
-   git clone <URL_DE_TU_REPOSITORIO>
-   cd examen-ad
+   git clone https://github.com/tiffanysanchez0201-stack/examen-ad-docker-asterisk.git
+   cd examen-ad-docker-asterisk
