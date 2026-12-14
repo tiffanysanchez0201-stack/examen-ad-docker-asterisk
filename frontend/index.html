@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Países - Examen AD</title>
+    <style>
+        :root {
+            --primary-color: #0056b3;
+            --danger-color: #dc3545;
+            --success-color: #28a745;
+            --bg-color: #f8f9fa;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            color: var(--primary-color);
+            margin-bottom: 30px;
+        }
+        /* Aviso de error de conexión (503) */
+        #alert-message {
+            display: none;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 4px;
+            font-weight: bold;
+            text-align: center;
+        }
+        .alert-error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        /* Formulario */
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+            padding: 20px;
+            background-color: #e9ecef;
+            border-radius: 6px;
+        }
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+        .form-group label {
+            margin-bottom: 5px;
+            font-weight: bold;
+            font-size: 0.9em;
+        }
+        .form-group input {
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        .error-text {
+            color: var(--danger-color);
+            font-size: 0.8em;
+            margin-top: 5px;
+            display: none;
+        }
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+        }
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: opacity 0.2s;
+        }
+        button:hover { opacity: 0.8; }
+        .btn-primary { background-color: var(--primary-color); color: white; }
+        .btn-success { background-color: var(--success-color); color: white; }
+        .btn-danger { background-color: var(--danger-color); color: white; }
+        .btn-secondary { background-color: #6c757d; color: white; }
+        
+        /* Tabla */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        th {
+            background-color: var(--primary-color);
+            color: white;
+        }
+        tr:hover { background-color: #f1f1f1; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Gestión de Países</h1>
+
+        <!-- Aviso de Backend no disponible -->
+        <div id="alert-message" class="alert-error">
+            ⚠️ Error: El servicio no está disponible. Por favor, intente más tarde.
+        </div>
+
+        <!-- Formulario -->
+        <form id="country-form">
+            <input type="hidden" id="country-id">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="nombre">Nombre del País</label>
+                    <input type="text" id="nombre" required>
+                    <span class="error-text" id="error-nombre"></span>
+                </div>
+                <div class="form-group">
+                    <label for="continente">Continente</label>
+                    <input type="text" id="continente" required>
+                    <span class="error-text" id="error-continente"></span>
+                </div>
+                <div class="form-group">
+                    <label for="poblacion">Población</label>
+                    <input type="number" id="poblacion" required>
+                    <span class="error-text" id="error-poblacion"></span>
+                </div>
+                <div class="btn-group">
+                    <button type="submit" id="btn-submit" class="btn-success">Guardar País</button>
+                    <button type="button" id="btn-cancel" class="btn-secondary" style="display: none;" onclick="resetForm()">Cancelar</button>
+                </div>
+            </div>
+        </form>
+
+        <!-- Tabla de Países -->
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nombre</th>
+                    <th>Continente</th>
+                    <th>Población</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody id="table-body">
+                <!-- Filas generadas dinámicamente -->
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        const API_URL = 'http://10.86.3.132:3000/api/pais';
+
+        const tableBody = document.getElementById('table-body');
+        const form = document.getElementById('country-form');
+        const alertMessage = document.getElementById('alert-message');
+        const btnCancel = document.getElementById('btn-cancel');
+        const btnSubmit = document.getElementById('btn-submit');
+
+        // 1. Cargar países (GET)
+        async function fetchCountries() {
+            try {
+                const response = await fetch(API_URL);
+                if (!response.ok) throw new Error('Error en el servidor');
+                
+                const countries = await response.json();
+                renderTable(countries);
+                hideAlert();
+            } catch (error) {
+                console.error(error);
+                showAlert();
+            }
+        }
+
+        // 2. Renderizar tabla
+        function renderTable(countries) {
+            tableBody.innerHTML = '';
+            countries.forEach(pais => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${pais.id}</td>
+                    <td>${pais.nombre}</td>
+                    <td>${pais.continente}</td>
+                    <td>${pais.poblacion}</td>
+                    <td>
+                        <button class="btn-primary" onclick="editCountry(${pais.id}, '${pais.nombre}', '${pais.continente}', ${pais.poblacion})">Editar</button>
+                        <button class="btn-danger" onclick="deleteCountry(${pais.id})">Eliminar</button>
+                    </td>
+                `;
+                tableBody.appendChild(tr);
+            });
+        }
+
+        // 3. Crear o Actualizar (POST / PUT)
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            clearErrors();
+
+            const id = document.getElementById('country-id').value;
+            const data = {
+                nombre: document.getElementById('nombre').value,
+                continente: document.getElementById('continente').value,
+                poblacion: parseInt(document.getElementById('poblacion').value)
+            };
+
+            const method = id ? 'PUT' : 'POST';
+            const url = id ? `${API_URL}/${id}` : API_URL;
+
+            try {
+                const response = await fetch(url, {
+                    method: method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                if (response.status === 400) {
+                    // Manejo de errores de validación de Joi
+                    const errorData = await response.json();
+                    displayValidationErrors(errorData);
+                } else if (!response.ok) {
+                    throw new Error('Error en el servidor');
+                } else {
+                    resetForm();
+                    fetchCountries();
+                }
+            } catch (error) {
+                console.error(error);
+                showAlert();
+            }
+        });
+
+        // 4. Preparar edición
+        function editCountry(id, nombre, continente, poblacion) {
+            document.getElementById('country-id').value = id;
+            document.getElementById('nombre').value = nombre;
+            document.getElementById('continente').value = continente;
+            document.getElementById('poblacion').value = poblacion;
+
+            btnSubmit.textContent = 'Actualizar País';
+            btnSubmit.className = 'btn-primary';
+            btnCancel.style.display = 'inline-block';
+        }
+
+        // 5. Eliminar (DELETE)
+        async function deleteCountry(id) {
+            if (!confirm('¿Está seguro de eliminar este país?')) return;
+
+            try {
+                const response = await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+                if (!response.ok) throw new Error('Error al eliminar');
+                fetchCountries();
+            } catch (error) {
+                console.error(error);
+                showAlert();
+            }
+        }
+
+        // 6. Utilidades: Alertas y Errores
+        function showAlert() {
+            alertMessage.style.display = 'block';
+        }
+
+        function hideAlert() {
+            alertMessage.style.display = 'none';
+        }
+
+        function displayValidationErrors(errors) {
+            // Asume que Joi devuelve { error: "Mensaje" } o { details: [{ message, path }] }
+            if (errors.details) {
+                errors.details.forEach(err => {
+                    const field = err.path[0];
+                    const errorSpan = document.getElementById(`error-${field}`);
+                    if (errorSpan) {
+                        errorSpan.textContent = err.message;
+                        errorSpan.style.display = 'block';
+                    }
+                });
+            } else if (errors.error) {
+                alert(errors.error); 
+            }
+        }
+
+        function clearErrors() {
+            document.querySelectorAll('.error-text').forEach(el => {
+                el.textContent = '';
+                el.style.display = 'none';
+            });
+        }
+
+        function resetForm() {
+            form.reset();
+            document.getElementById('country-id').value = '';
+            btnSubmit.textContent = 'Guardar País';
+            btnSubmit.className = 'btn-success';
+            btnCancel.style.display = 'none';
+            clearErrors();
+        }
+
+        fetchCountries();
+    </script>
+</body>
+</html>
