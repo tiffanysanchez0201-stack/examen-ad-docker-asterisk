@@ -18,21 +18,31 @@ Aplicación distribuida desacoplada para la gestión de países, compuesta por u
 ## Pasos para levantar el proyecto desde cero
 
 1. Clonar el repositorio:
+   ```bash
    git clone https://github.com/tiffanysanchez0201-stack/examen-ad-docker-asterisk.git
    cd examen-ad-docker-asterisk
+   ```
 
-2. Crear el archivo .env a partir del ejemplo:
+3. Crear el archivo .env a partir del ejemplo:
+   ```bash
    cp .env.example .env
    Edita el archivo .env con tus credenciales y la IP de tu máquina virtual (por ejemplo, HOST_IP=192.168.1.100).
+   ```
 
-3. Levantar los contenedores:
+5. Levantar los contenedores:
+   ```bash
    docker compose up --build -d
+   ```
 
-4. Verificar que los tres contenedores estén corriendo:
+6. Verificar que los tres contenedores estén corriendo:
+   ```bash
    docker compose ps
+   ```
 
-5. Probar la API (opcional):
+7. Probar la API (opcional):
+   ```bash
    curl http://localhost:3000/api/pais
+   ```
 
 ## Configuración de los Softphones
 
@@ -51,6 +61,7 @@ Aplicación distribuida desacoplada para la gestión de países, compuesta por u
 - Transporte: UDP
 
 ## Estructura del proyecto
+```bash
 examen-ad/
 ├── compose.yaml
 ├── .env.example
@@ -59,6 +70,8 @@ examen-ad/
 ├── db/           (script de creación del esquema)
 ├── asterisk/     (Dockerfile y archivos .conf)
 └── frontend/     (vista que corre en el host)
+```
+
 
 ## Pruebas de funcionamiento
 - CRUD: La vista en el host permite listar, crear, editar y eliminar países.
